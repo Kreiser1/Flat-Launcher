@@ -57,7 +57,7 @@
 
 	public class Game
 	{
-		public required Guid Id { get; set; }
+		public Guid Id { get; set; } = Guid.NewGuid();
 		public required Guid AuthorId { get; set; }
 		public required string Name { get; set; }
 		public byte[]? Icon { get; set; }
@@ -65,35 +65,45 @@
 		public string? Description { get; set; }
 		public bool Approved { get; set; } = false;
 
+		internal Game() { }
+
 		public class Category
 		{
-			public required Guid Id { get; set; }
+			public Guid Id { get; set; } = Guid.NewGuid();
 			public required Guid GameId { get; set; }
 			public required Guid CategoryId { get; set; }
+
+			internal Category() { }
 		}
 
 		public class Image
 		{
-			public required Guid Id { get; set; }
+			public Guid Id { get; set; } = Guid.NewGuid();
 			public required Guid GameId { get; set; }
 			public required byte[] Data { get; set; }
+
+			internal Image() { }
 		}
 
 		public class Comment
 		{
-			public required Guid Id { get; set; }
+			public Guid Id { get; set; } = Guid.NewGuid();
 			public required Guid GameId { get; set; }
 			public required Guid UserId { get; set; }
 			public required string Text { get; set; }
 			public DateTime Date { get; set; } = DateTime.UtcNow;
+
+			internal Comment() { }
 		}
 
 		public class Rating
 		{
-			public required Guid Id { get; set; }
+			public Guid Id { get; set; } = Guid.NewGuid();
 			public required Guid GameId { get; set; }
 			public required Guid UserId { get; set; }
 			public required int Value { get; set; }
+
+			internal Rating() { }
 		}
 	}
 }

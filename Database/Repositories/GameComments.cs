@@ -6,57 +6,72 @@ namespace Database.Repositories
 
 	using Npgsql;
 
-	public static class GameComments
+	public static partial class Games
 	{
-		public static async Task<Game.Comment> Insert(Guid gameId, Guid userId, string text)
+		public static class Comments
 		{
-			try
+			public static async Task<Game.Comment> InsertAsync(Guid gameId, Guid userId, string text)
 			{
-				return await Database.QueryAsync(async connection =>
-					await connection.QuerySingleAsync<Game.Comment>(@"
+				try
+				{
+					return await Database.QueryAsync(async connection =>
+						await connection.QuerySingleAsync<Game.Comment>(@"
                         INSERT INTO game_comments (game_id, user_id, text)
                         VALUES (@gameId, @userId, @text)
-                        RETURNING *;", new { gameId, userId, text }));
+                        RETURNING *;",
+						new { gameId, userId, text }));
+				}
+				catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
+				{ throw new DatabaseRepositoryException("Не удалось добавить комментарий: некорректный текст.", e); }
+				catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
+				{ throw new DatabaseRepositoryException("Не удалось добавить комментарий: такая игра или пользователь не существует.", e); }
 			}
-			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
-			{ throw new DatabaseException("Не удалось добавить комментарий: некорректный текст.", e); }
-			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-			{ throw new DatabaseException("Не удалось добавить комментарий: такая игра или пользователь не существует.", e); }
-		}
 
-		public static async Task<IEnumerable<Game.Comment>> Select(Guid gameId, int offset, int count)
-		{
-			offset = Math.Max(0, offset);
-			count = Math.Max(0, count);
+			public static async Task<Game.Comment?> SelectAsync(Guid id)
+			{
+				return await Database.QueryAsync(async connection =>
+					await connection.QuerySingleOrDefaultAsync<Game.Comment>(@"
+                    SELECT * FROM game_comments
+                    WHERE id = @id;",
+					new { id }));
+			}
 
-			if (count == 0)
-				return [];
+			public static async Task<IEnumerable<Game.Comment>> SelectAsync(Guid gameId, int offset, int count)
+			{
+				offset = Math.Max(0, offset);
+				count = Math.Max(0, count);
 
-			return await Database.QueryAsync(async connection =>
-				await connection.QueryAsync<Game.Comment>(@"
+				if (count == 0)
+					return [];
+
+				return await Database.QueryAsync(async connection =>
+					await connection.QueryAsync<Game.Comment>(@"
                     SELECT * FROM game_comments
                     WHERE game_id = @gameId
                     LIMIT @count
-					OFFSET @offset;", new { gameId, count, offset }));
-		}
+					OFFSET @offset;",
+					new { gameId, count, offset }));
+			}
 
-		public static async Task<Game.Comment> Update(Guid id, string text)
-		{
-			try
+			public static async Task<Game.Comment> UpdateAsync(Guid id, string text)
 			{
-				Game.Comment? comment = await Database.QueryAsync(async connection =>
-					await connection.QuerySingleOrDefaultAsync<Game.Comment>(@"
+				try
+				{
+					Game.Comment? comment = await Database.QueryAsync(async connection =>
+						await connection.QuerySingleOrDefaultAsync<Game.Comment>(@"
                         UPDATE game_comments SET text = @text
                         WHERE id = @id RETURNING *;", new { id, text }));
 
-				return comment ?? throw new DatabaseException("Не удалось обновить комментарий: такой комментарий не найден.");
+					return comment ?? throw new DatabaseRepositoryException("Не удалось обновить комментарий: такой комментарий не существует.");
+				}
+				catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
+				{ throw new DatabaseRepositoryException("Не удалось обновить комментарий: некорректный текст.", e); }
 			}
-			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
-			{ throw new DatabaseException("Не удалось обновить комментарий: некорректный текст.", e); }
-		}
 
-		public static async Task Delete(Guid id) =>
-			await Database.QueryAsync(async connection =>
-				await connection.ExecuteAsync("DELETE FROM game_comments WHERE id = @id;", new { id }));
+			public static async Task<bool> DeleteAsync(Guid id) =>
+				await Database.QueryAsync(async connection =>
+					await connection.ExecuteAsync("DELETE FROM game_comments WHERE id = @id;",
+					new { id })) > 0;
+		}
 	}
 }

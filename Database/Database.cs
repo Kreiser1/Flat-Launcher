@@ -6,12 +6,14 @@
 
 	public static partial class Database
 	{
-		private static string _connectionString;
+		private static readonly string _connectionString;
 
 		static Database()
 		{
 			DefaultTypeMap.MatchNamesWithUnderscores = true;
-			_connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING") ?? string.Empty;
+
+			_connectionString = Environment.GetEnvironmentVariable("DATABASE_CONNECTION_STRING") ??
+				throw new DatabaseException("Отсутствует строка подключения к базе данных.");
 		}
 
 		internal static async Task QueryAsync(Func<NpgsqlConnection, Task> body)
@@ -23,8 +25,12 @@
 
 				await body(connection);
 			}
-			catch (PostgresException e) { throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
-			catch (NpgsqlException e) { throw new DatabaseException("Не удалось подключиться к базе данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("22") || e.SqlState.StartsWith("23"))
+			{ throw new DatabaseRepositoryException("Не удалось внести данные в базу данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("42") || e.SqlState == PostgresErrorCodes.CardinalityViolation)
+			{ throw new DatabaseQueryException("Не удалось выполнить запрос к базе данных.", e); }
+			catch (NpgsqlException e)
+			{ throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
 		}
 
 		internal static async Task<T> QueryAsync<T>(Func<NpgsqlConnection, Task<T>> body)
@@ -36,8 +42,12 @@
 
 				return await body(connection);
 			}
-			catch (PostgresException e) { throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
-			catch (NpgsqlException e) { throw new DatabaseException("Не удалось подключиться к базе данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("22") || e.SqlState.StartsWith("23"))
+			{ throw new DatabaseRepositoryException("Не удалось внести данные в базу данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("42") || e.SqlState == PostgresErrorCodes.CardinalityViolation)
+			{ throw new DatabaseQueryException("Не удалось выполнить запрос к базе данных.", e); }
+			catch (NpgsqlException e)
+			{ throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
 		}
 
 		internal static async Task<T> TransactAsync<T>(Func<NpgsqlConnection, Task<T>> body)
@@ -61,8 +71,12 @@
 					throw;
 				}
 			}
-			catch (PostgresException e) { throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
-			catch (NpgsqlException e) { throw new DatabaseException("Не удалось подключиться к базе данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("22") || e.SqlState.StartsWith("23"))
+			{ throw new DatabaseRepositoryException("Не удалось внести данные в базу данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("42") || e.SqlState == PostgresErrorCodes.CardinalityViolation)
+			{ throw new DatabaseQueryException("Не удалось выполнить запрос к базе данных.", e); }
+			catch (NpgsqlException e)
+			{ throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
 		}
 
 		internal static async Task TransactAsync(Func<NpgsqlConnection, Task> body)
@@ -85,8 +99,12 @@
 					throw;
 				}
 			}
-			catch (PostgresException e) { throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
-			catch (NpgsqlException e) { throw new DatabaseException("Не удалось подключиться к базе данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("22") || e.SqlState.StartsWith("23"))
+			{ throw new DatabaseRepositoryException("Не удалось внести данные в базу данных.", e); }
+			catch (PostgresException e) when (e.SqlState.StartsWith("42") || e.SqlState == PostgresErrorCodes.CardinalityViolation)
+			{ throw new DatabaseQueryException("Не удалось выполнить запрос к базе данных.", e); }
+			catch (NpgsqlException e)
+			{ throw new DatabaseException("Не удалось выполнить запрос к базе данных.", e); }
 		}
 
 		public static async Task MigrateAsync()

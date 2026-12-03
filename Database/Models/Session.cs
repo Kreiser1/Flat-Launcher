@@ -16,5 +16,7 @@
 		public required Guid UserId { get; set; }
 		public string? DeviceInfo { get; set; }
 		public DateTime Date { get; set; } = DateTime.UtcNow;
+
+		internal Session() { }
 	}
 }

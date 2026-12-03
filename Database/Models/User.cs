@@ -6,6 +6,7 @@
 		login VARCHAR(64) NOT NULL UNIQUE,
 		password_hash VARCHAR(512) NOT NULL,
 		nickname VARCHAR(64),
+		avatar BYTEA,
 		role VARCHAR(16) NOT NULL,
 		date TIMESTAMPTZ NOT NULL DEFAULT now(),
 		banned BOOLEAN NOT NULL DEFAULT FALSE,
@@ -24,12 +25,15 @@
 
 	public class User
 	{
-		public required Guid Id { get; set; }
+		public Guid Id { get; set; } = Guid.NewGuid();
 		public required string Login { get; set; }
 		public required string PasswordHash { get; set; }
 		public string? Nickname { get; set; }
+		public byte[]? Avatar { get; set; }
 		public required string Role { get; set; }
 		public DateTime Date { get; set; } = DateTime.UtcNow;
 		public bool Banned { get; set; } = false;
+
+		internal User() { }
 	}
 }

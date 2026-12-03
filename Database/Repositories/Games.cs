@@ -8,7 +8,7 @@ namespace Database.Repositories
 
 	public static partial class Games
 	{
-		public static async Task<Game> Insert(Guid authorId, string name, byte[]? icon = null, string? description = null)
+		public static async Task<Game> InsertAsync(Guid authorId, string name, byte[]? icon = null, string? description = null)
 		{
 			try
 			{
@@ -16,22 +16,23 @@ namespace Database.Repositories
 					await connection.QuerySingleAsync<Game>(@"
                         INSERT INTO games (author_id, name, icon, description)
                         VALUES (@authorId, @name, @icon, @description)
-                        RETURNING *;", new { authorId, name, icon, description }));
+                        RETURNING *;",
+						new { authorId, name, icon, description }));
 			}
 			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
-			{ throw new DatabaseException("Не удалось добавить игру: некорректные данные.", e); }
+			{ throw new DatabaseRepositoryException("Не удалось добавить игру: некорректные данные.", e); }
 			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
-			{ throw new DatabaseException("Не удалось добавить игру: такая игра уже существует.", e); }
+			{ throw new DatabaseRepositoryException("Не удалось добавить игру: такая игра уже существует.", e); }
 			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation)
-			{ throw new DatabaseException("Не удалось добавить игру: автор не существует.", e); }
+			{ throw new DatabaseRepositoryException("Не удалось добавить игру: такой автор не существует.", e); }
 		}
 
-		public static async Task<Game?> Select(Guid id) =>
+		public static async Task<Game?> SelectAsync(Guid id) =>
 			await Database.QueryAsync(async connection =>
 				await connection.QuerySingleOrDefaultAsync<Game>(
 					"SELECT * FROM games WHERE id = @id;", new { id }));
 
-		public static async Task<IEnumerable<Game>> Select(
+		public static async Task<IEnumerable<Game>> SelectAsync(
 			int offset, int count, Guid? authorId = null, string? name = null,
 			bool? approved = null, Guid? categoryId = null)
 		{
@@ -55,7 +56,7 @@ namespace Database.Repositories
 					new { authorId, name, pattern = $"%{name}%", approved, categoryId, count, offset }));
 		}
 
-		public static async Task<Game> Update(
+		public static async Task<Game> UpdateAsync(
 			Guid id, string? name = null, byte[]? icon = null,
 			string? description = null, bool? approved = null)
 		{
@@ -74,7 +75,7 @@ namespace Database.Repositories
 				clauses.Add("approved = @approved");
 
 			if (clauses.Count <= 0)
-				throw new DatabaseException("Не удалось обновить игру: нет данных для обновления.");
+				throw new DatabaseRepositoryException("Не удалось обновить игру: нет данных для обновления.");
 
 			try
 			{
@@ -84,16 +85,17 @@ namespace Database.Repositories
                         WHERE id = @id RETURNING *;",
 						new { id, name, icon, description, approved }));
 
-				return game ?? throw new DatabaseException("Не удалось обновить игру: такой игры не существует.");
+				return game ?? throw new DatabaseRepositoryException("Не удалось обновить игру: такой игры не существует.");
 			}
 			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
-			{ throw new DatabaseException("Не удалось обновить данные игры: некорректные данные.", e); }
+			{ throw new DatabaseRepositoryException("Не удалось обновить данные игры: некорректные данные.", e); }
 			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
-			{ throw new DatabaseException("Не удалось обновить данные игры: такая игра уже существует.", e); }
+			{ throw new DatabaseRepositoryException("Не удалось обновить данные игры: такая игра уже существует.", e); }
 		}
 
-		public static async Task Delete(Guid id) =>
+		public static async Task<bool> DeleteAsync(Guid id) =>
 			await Database.QueryAsync(async connection =>
-				await connection.ExecuteAsync("DELETE FROM games WHERE id = @id;", new { id }));
+				await connection.ExecuteAsync("DELETE FROM games WHERE id = @id;",
+				new { id })) > 0;
 	}
 }

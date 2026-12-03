@@ -1,31 +1,93 @@
-
 namespace WebAPI
 {
+	using Core;
+
+	using Microsoft.AspNetCore.Authentication.JwtBearer;
+	using Microsoft.IdentityModel.Tokens;
+
 	public class Program
 	{
 		public static void Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);
 
-			// Add services to the container.
-
 			builder.Services.AddControllers();
-			// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 			builder.Services.AddOpenApi();
+
+			builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+				.AddJwtBearer(options =>
+				{
+					options.TokenValidationParameters = Auth.JwtValidationParameters;
+					options.Events = new JwtBearerEvents
+					{
+						OnMessageReceived = context =>
+						{
+							if (context.Request.Cookies.TryGetValue("access_token", out string? token))
+								context.Token = token;
+							else
+								context.Token = "<Missing>";
+
+							return Task.CompletedTask;
+						},
+						OnAuthenticationFailed = async context =>
+						{
+							if (!context.Request.Cookies.TryGetValue("refresh_token", out string? refreshToken_) ||
+								!Guid.TryParse(refreshToken_, out Guid refreshToken))
+								return;
+
+							AuthTokens? tokens = await Auth.AuthorizeAsync(refreshToken,
+								context.Request.Headers.UserAgent.ToString());
+
+							if (tokens is null)
+								return;
+
+							CookieOptions cookieOptions = new()
+							{
+								HttpOnly = true,
+								Secure = context.Request.IsHttps,
+								SameSite = SameSiteMode.Strict,
+								Path = "/"
+							};
+
+							context.Response.Cookies.Append("access_token", tokens.AccessToken, cookieOptions);
+							context.Response.Cookies.Append("refresh_token", tokens.RefreshToken.ToString(), cookieOptions);
+
+							context.Principal = await Auth.AuthorizeAsync(tokens.AccessToken);
+
+							context.Success();
+						}
+					};
+				});
+
+			builder.Services.AddAuthorization();
 
 			var app = builder.Build();
 
-			// Configure the HTTP request pipeline.
 			if (app.Environment.IsDevelopment())
 			{
+				Environment.SetEnvironmentVariable("DATABASE_CONNECTION_STRING",
+					"Host=localhost;Port=5432;Database=flat_launcher;Username=postgres;Password=1234;");
+
+				Environment.SetEnvironmentVariable("JWT_ISSUER", "MyBackend");
+				Environment.SetEnvironmentVariable("JWT_AUDIENCE", "MyFrontend");
+				Environment.SetEnvironmentVariable("JWT_SECRET", "development_development_development_development");
+				Environment.SetEnvironmentVariable("PEPPER", "development");
+
 				app.MapOpenApi();
+				app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "v1"));
 			}
 
+			app.UseCors(policy =>
+			{
+				policy.AllowCredentials();
+				policy.AllowAnyMethod();
+				policy.AllowAnyHeader();
+				policy.SetIsOriginAllowed(origin => true);
+			});
+
 			app.UseHttpsRedirection();
-
+			app.UseAuthentication();
 			app.UseAuthorization();
-
-
 			app.MapControllers();
 
 			app.Run();

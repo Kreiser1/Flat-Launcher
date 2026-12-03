@@ -18,7 +18,7 @@
 
 	public class GameVersion
 	{
-		public required Guid Id { get; set; }
+		public Guid Id { get; set; } = Guid.NewGuid();
 		public required Guid GameId { get; set; }
 		public required string Name { get; set; }
 		public required byte[] Data { get; set; }
@@ -26,13 +26,17 @@
 		public bool Approved { get; set; } = false;
 		public DateTime Date { get; set; } = DateTime.UtcNow;
 
+		internal GameVersion() { }
+
 		public class Preview
 		{
-			public required Guid Id { get; set; }
+			public Guid Id { get; set; } = Guid.NewGuid();
 			public required Guid GameId { get; set; }
 			public required string Name { get; set; }
 			public bool Approved { get; set; } = false;
 			public DateTime Date { get; set; } = DateTime.UtcNow;
+
+			internal Preview() { }
 		}
 	}
 }

@@ -201,5 +201,8 @@
 
 		public static async Task<IEnumerable<(Guid RefreshToken, string? DeviceInfo, DateTime Date)>> GetSessionsAsync(Guid userId)
 			=> (await Sessions.SelectByUserAsync(userId)).ToArray().Select(session => (session.RefreshToken, session.DeviceInfo, session.Date));
+
+		public static async Task<int> CleanExpiredSessionsAsync() =>
+			await Sessions.CleanAsync(TimeSpan.FromMinutes(_refreshMinutes));
 	}
 }

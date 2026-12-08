@@ -15,11 +15,16 @@ namespace WebAPI.Controllers
 	{
 		[HttpGet]
 		[AllowAnonymous]
-		public async Task<ActionResult<IEnumerable<GameVersionResponseDto>>> Get(Guid gameId, [FromQuery] bool? approved = true)
+		public async Task<ActionResult<IEnumerable<GameVersionResponseDto>>> Get(Guid gameId, [FromQuery] bool? approved = null)
 		{
-			(_, string role) = User.Authorize();
+			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
-			if (role != Roles.Administrator && role != Roles.Moderator)
+			if (game is null)
+				return NotFound("Такая игра не существует.");
+
+			(Guid? userId, string role) = User.Authorize();
+
+			if ((userId is not null && userId != game.Author.UserId) && role != Core.Roles.Administrator && role != Core.Roles.Moderator)
 				approved = true;
 
 			return Ok((await GameVersion.LoadAsync(gameId, approved)).Select(version => new GameVersionResponseDto(
@@ -29,42 +34,41 @@ namespace WebAPI.Controllers
 		[HttpPost]
 		[Authorize]
 		[RequestSizeLimit(Limits.MaxGameVersionSize + 1048576)]
-		public async Task<ActionResult<GameVersionResponseDto>> Upload(Guid gameId, [FromBody] UploadGameVersionRequestDto dto)
+		public async Task<ActionResult<GameVersionResponseDto>> Upload(Guid gameId, [FromQuery] string name)
 		{
+			if (string.IsNullOrWhiteSpace(name))
+				return BadRequest("Не все поля заполнены.");
+
 			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
 			if (game is null)
-				return NotFound();
+				return NotFound("Такая игра не существует.");
 
 			(Guid? userId, string role) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
 
-			if (game.Author.UserId != userId && role != Roles.Administrator)
-				return Forbid();
+			if (game.Author.UserId != userId && role != Core.Roles.Administrator)
+				return Forbid("Отказано в доступе.");
 
-			if (string.IsNullOrWhiteSpace(dto.Name) || dto.Data is null || dto.Data.Length <= 0)
-				return BadRequest();
+			GameVersion? version = await GameVersion.UploadAsync(gameId, name, Request.Body);
 
-			await using var stream = new MemoryStream(dto.Data, writable: false);
-			GameVersion? version = await GameVersion.UploadAsync(gameId, dto.Name, stream);
-
-			return version is null ? BadRequest() : Ok(new GameVersionResponseDto(
+			return version is null
+				? BadRequest("Не удалось создать версию игры.")
+				: Ok(new GameVersionResponseDto(
 					version.GameId, version.Name, version.Approved, version.Date));
 		}
 
 		[HttpPut("{name}/approval")]
-		[Authorize(Roles = Roles.Moderator + "," + Roles.Administrator)]
-		public async Task<IActionResult> SetApproval(Guid gameId, string name, [FromBody] UpdateGameVersionRequestDto dto)
-		{
-			return await GameVersion.UpdateAsync(gameId, name, dto.Approved) ? NoContent() : NotFound();
-		}
+		[Authorize(Roles = Core.Roles.Moderator + "," + Core.Roles.Administrator)]
+		public async Task<IActionResult> SetApproval(Guid gameId, string name, [FromBody] UpdateGameVersionRequestDto dto) =>
+			await GameVersion.UpdateAsync(gameId, name, dto.Approved) ? NoContent() : NotFound("Не удалось изменить одобрение игры.");
 
 		[HttpDelete("{name}")]
-		[Authorize(Roles = Roles.Administrator)]
+		[Authorize(Roles = Core.Roles.Administrator)]
 		public async Task<IActionResult> Delete(Guid gameId, string name) =>
-			await GameVersion.DeleteAsync(gameId, name) ? NoContent() : NotFound();
+			await GameVersion.DeleteAsync(gameId, name) ? NoContent() : NotFound("Такая игра не существует.");
 
 		[HttpGet("{name}/download")]
 		[Authorize]
@@ -73,15 +77,15 @@ namespace WebAPI.Controllers
 			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
 			if (game is null)
-				return NotFound();
+				return NotFound("Такая игра не существует.");
 
 			(Guid? userId, string role) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
 
-			if (!game.Approved && game.Author.UserId != userId && role != Roles.Moderator && role != Roles.Administrator)
-				return Forbid();
+			if (!game.Approved && game.Author.UserId != userId && role != Core.Roles.Moderator && role != Core.Roles.Administrator)
+				return Forbid("Отказано в доступе.");
 
 			bool found = await GameVersion.DownloadAsync(gameId, name, async (_, source) =>
 			{
@@ -102,7 +106,7 @@ namespace WebAPI.Controllers
 			if (!found && !Response.HasStarted)
 				Response.StatusCode = StatusCodes.Status404NotFound;
 
-			return StatusCode(Response.StatusCode);
+			return new EmptyResult();
 		}
 	}
 }

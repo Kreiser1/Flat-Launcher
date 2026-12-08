@@ -1,14 +1,15 @@
-﻿namespace Client
+namespace Client;
+
+using System.Windows;
+using Schema;
+
+public partial class App : Application
 {
-	using System.Configuration;
-	using System.Data;
-	using System.Windows;
+    public static UserResponseDto? CurrentUser { get; set; }
 
-	/// <summary>
-	/// Interaction logic for App.xaml
-	/// </summary>
-	public partial class App : Application
-	{
-	}
-
+    protected override void OnExit(ExitEventArgs e)
+    {
+        API.SaveCookies();
+        base.OnExit(e);
+    }
 }

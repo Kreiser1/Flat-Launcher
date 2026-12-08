@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS game_versions (
 	game_id UUID NOT NULL,
 	name VARCHAR(16) NOT NULL,
 	data BYTEA NOT NULL,
-	hash VARCHAR(64) NOT NULL,
+	hash VARCHAR(64) GENERATED ALWAYS AS (encode(sha256(data), 'hex')) STORED,
 	approved BOOLEAN NOT NULL DEFAULT FALSE,
 	date TIMESTAMPTZ NOT NULL DEFAULT now(),
 	CONSTRAINT CHK_name CHECK (name ~ '^\d+(\.\d+)*$'),

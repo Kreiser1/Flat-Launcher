@@ -69,10 +69,10 @@ namespace Database.Repositories
 				await connection.ExecuteAsync("DELETE FROM sessions WHERE user_id = @userId;",
 				new { userId }));
 
-		public static async Task<int> Clean(DateTime expiration) =>
+		public static async Task<int> CleanAsync(TimeSpan expiration) =>
 			await Database.QueryAsync(async connection =>
 				await connection.ExecuteAsync(
-				"DELETE FROM sessions WHERE date <= @expiration;",
-				new { expiration }));
+					"DELETE FROM sessions WHERE date <= @expiration;",
+					new { expiration = DateTime.UtcNow - expiration }));
 	}
 }

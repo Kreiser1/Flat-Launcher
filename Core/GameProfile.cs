@@ -56,12 +56,37 @@
 			};
 		}
 
+		private static async Task SetCategoriesAsync(Guid gameId, IEnumerable<Guid> categories)
+		{
+			Game.Category[] current = (await Games.Categories.SelectByGameAsync(gameId)).ToArray();
+
+			HashSet<Guid> target = categories.Distinct().ToHashSet();
+			HashSet<Guid> existing = current.Select(category => category.CategoryId).ToHashSet();
+
+			foreach (Game.Category category in current)
+				if (!target.Contains(category.CategoryId))
+					await Games.Categories.DeleteAsync(category.Id);
+
+			foreach (Guid categoryId in target)
+				if (!existing.Contains(categoryId))
+					await Games.Categories.InsertAsync(gameId, categoryId);
+		}
+
 		public static async Task<GameProfile?> CreateAsync(
-			Guid authorId, string name, byte[]? icon = null, string? description = null)
+	Guid authorId, string name, byte[]? icon = null, string? description = null,
+	IEnumerable<Guid>? categories = null)
 		{
 			try
 			{
-				return await ToViewModel(await Games.InsertAsync(authorId, name, icon, description));
+				GameProfile? profile = await ToViewModel(await Games.InsertAsync(authorId, name, icon, description));
+
+				if (profile is null)
+					return null;
+
+				if (categories is not null)
+					await SetCategoriesAsync(profile.GameId, categories);
+
+				return await LoadAsync(profile.GameId);
 			}
 			catch (DatabaseRepositoryException) { return null; }
 		}
@@ -83,11 +108,19 @@
 		}
 
 		public static async Task<GameProfile?> EditAsync(Guid gameId, string? name = null, byte[]? icon = null,
-			string? description = null, bool? approved = null)
+			string? description = null, bool? approved = null, IEnumerable<Guid>? categories = null)
 		{
 			try
 			{
-				return await ToViewModel(await Games.UpdateAsync(gameId, name, icon, description, approved));
+				GameProfile? profile = await ToViewModel(await Games.UpdateAsync(gameId, name, icon, description, approved));
+
+				if (profile is null)
+					return null;
+
+				if (categories is not null)
+					await SetCategoriesAsync(gameId, categories);
+
+				return await LoadAsync(gameId);
 			}
 			catch (DatabaseRepositoryException) { return null; }
 		}

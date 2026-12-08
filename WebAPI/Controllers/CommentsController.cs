@@ -15,7 +15,7 @@ namespace WebAPI.Controllers
             Guid gameId, [FromQuery] int offset = 0, [FromQuery] int count = 20)
         {
             if (offset < 0 || count < 1)
-                return BadRequest();
+                return BadRequest("Неверное смещение или количество.");
           
             return Ok((await GameProfile.LoadCommentsAsync(gameId, offset, count))
 				.Select(comment => new CommentResponseDto(comment.CommentId,
@@ -29,16 +29,17 @@ namespace WebAPI.Controllers
         public async Task<ActionResult<CommentResponseDto>> Create(Guid gameId, [FromBody] AddCommentRequestDto dto)
         {
             if (string.IsNullOrWhiteSpace(dto.Text))
-                return BadRequest();
+                return BadRequest("Не все поля заполнены.");
 
             (Guid? userId, _) = User.Authorize();
 
             if (userId is null)
-                return Unauthorized();
+                return Unauthorized("Не удалось войти в аккаунт.");
 
             GameProfile.Comment? comment = await GameProfile.AddCommentAsync(gameId, (Guid)userId, dto.Text);
            
-            return comment is null ? Problem() : Created((string)null, new CommentResponseDto(comment.CommentId,
+            return comment is null ? BadRequest("Не удалось создать комментарий.") : Created((string?)null,
+                new CommentResponseDto(comment.CommentId,
 					new UserResponseDto(comment.Author.UserId, comment.Author.Nickname,
 						comment.Author.Avatar, comment.Author.Role, comment.Author.Date,
 						comment.Author.Banned), comment.Date, comment.Text));
@@ -49,28 +50,28 @@ namespace WebAPI.Controllers
         public async Task<ActionResult<CommentResponseDto>> Update(Guid commentId, [FromBody] EditCommentRequestDto dto)
         {
 			if (string.IsNullOrWhiteSpace(dto.Text))
-				return BadRequest();
+				return BadRequest("Не все поля заполнены.");
 
 			GameProfile.Comment? comment = await GameProfile.LoadCommentAsync(commentId);
 
             if (comment is null)
-                return NotFound();
+                return NotFound("Такого комментария не существует.");
 
 			(Guid? userId, string role) = User.Authorize();
 
-            if (comment.Author.UserId != userId && role != Roles.Administrator)
-                return Forbid();
+            if (comment.Author.UserId != userId && role != Core.Roles.Administrator)
+                return Forbid("Отказано в доступе.");
 
             comment = await GameProfile.EditCommentAsync(commentId, dto.Text);
 
-            return comment is null ? BadRequest() : Ok(new CommentResponseDto(comment.CommentId,
+            return comment is null ? BadRequest("Не удалось изменить комментарий.") : Ok(new CommentResponseDto(comment.CommentId,
 					new UserResponseDto(comment.Author.UserId, comment.Author.Nickname,
 						comment.Author.Avatar, comment.Author.Role, comment.Author.Date,
 						comment.Author.Banned), comment.Date, comment.Text));
         }
 
         [HttpDelete("/api/comments/{commentId:guid}")]
-        [Authorize(Roles = Roles.Moderator + "," + Roles.Administrator)]
+        [Authorize(Roles = Core.Roles.Moderator + "," + Core.Roles.Administrator)]
         public async Task<IActionResult> Delete(Guid commentId) =>
             await GameProfile.DeleteCommentAsync(commentId) ? NoContent() : NotFound();
     }

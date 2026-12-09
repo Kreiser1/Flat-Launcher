@@ -62,7 +62,8 @@ namespace Client
 				if (result.Status == MergeStatus.Conflicts)
 					throw new InvalidOperationException("Ошибка слияния репозитория: конфликты в файлах.");
 			}
-			catch (Exception e) when (e is IOException or UnauthorizedAccessException or LibGit2SharpException)
+			catch (Exception e) when (e is IOException or UnauthorizedAccessException or LibGit2SharpException
+				or InvalidOperationException)
 			{
 				MessageBox.Show(e.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
 			}

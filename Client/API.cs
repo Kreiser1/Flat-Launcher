@@ -34,7 +34,7 @@ namespace Client
 
 		public static IEnumerable<Cookie> Cookies => _cookieContainer.GetAllCookies();
 
-		public static void Logout() 
+		public static void Logout()
 		{
 			foreach (Cookie cookie in Cookies)
 				cookie.Expired = true;
@@ -48,6 +48,10 @@ namespace Client
 				.AddMachineName()
 				.AddOsVersion()
 				.AddUserName()
+				.OnWindows(builder =>
+					builder.AddMachineGuid()
+						.AddWindowsDeviceId()
+						.AddWindowsProductId())
 				.ToString())));
 
 			_client.DefaultRequestHeaders.UserAgent.ParseAdd(deviceId);

@@ -3,7 +3,6 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	ShutdownMode="OnLastWindowClose"
-	StartupUri="Authorization.xaml"
-	ThemeMode="Light">
+	ThemeMode="System">
 	<Application.Resources />
 </Application>

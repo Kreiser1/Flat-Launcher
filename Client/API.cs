@@ -16,7 +16,7 @@ namespace Client
 
 	public static class API
 	{
-		private const string _cookiesPath = "cookies.json";
+		private static readonly string _cookiesPath = Path.Combine(AppContext.BaseDirectory, "cookies.json");
 
 		private static readonly CookieContainer _cookieContainer = new();
 		private static readonly HttpClientHandler _handler = new()
@@ -244,7 +244,7 @@ namespace Client
 		}
 
 
-		public static async Task<string?> DownloadAsync(string url, string destinationPath)
+		public static async Task<string?> DownloadAsync(string url, string destinationPath, long maxBytes = 104857600)
 		{
 			try
 			{
@@ -254,9 +254,12 @@ namespace Client
 				if (!response.IsSuccessStatusCode)
 					return $"{response.StatusCode}: {response.ReasonPhrase}";
 
-				string directory = Path.GetDirectoryName(destinationPath);
+				if (response.Content.Headers.ContentLength is long length && length > maxBytes)
+					return $"Размер архива превышает допустимый лимит ({maxBytes} байт).";
 
-				if (!Directory.Exists(directory))
+				string? directory = Path.GetDirectoryName(destinationPath);
+
+				if (directory is not null && !Directory.Exists(directory))
 					Directory.CreateDirectory(directory);
 
 				await using Stream source =
@@ -270,7 +273,16 @@ namespace Client
 					81920,
 					useAsync: true);
 
-				await source.CopyToAsync(destination);
+				byte[] buffer = new byte[81920];
+				long total = 0;
+				int read;
+				while ((read = await source.ReadAsync(buffer)) > 0)
+				{
+					total += read;
+					if (total > maxBytes)
+						return $"Размер архива превышает допустимый лимит ({maxBytes} байт).";
+					await destination.WriteAsync(buffer.AsMemory(0, read));
+				}
 
 				return null;
 			}

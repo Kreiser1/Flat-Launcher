@@ -1,5 +1,6 @@
 namespace Client;
 
+using System.Collections.ObjectModel;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Windows;
@@ -10,7 +11,13 @@ using Schema;
 
 public partial class Admin : Window
 {
+	private const int PageSize = 30;
+	private readonly ObservableCollection<UserResponseDto> _users = [];
 	private UserResponseDto? _selected;
+	private int _offset;
+	private string _currentQuery = string.Empty;
+	private bool _loading;
+	private bool _hasMore = true;
 
 	public Admin()
 	{
@@ -19,36 +26,79 @@ public partial class Admin : Window
 		if (App.CurrentUser?.Role != Roles.Administrator)
 		{ Close(); return; }
 
+		UsersList.ItemsSource = _users;
 		Loaded += async (_, _) => await SearchAsync();
 	}
 
 	private async void Search_Click(object sender, RoutedEventArgs e) => await SearchAsync();
 	private async void SearchBox_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) await SearchAsync(); }
+	private async void LoadMore_Click(object sender, RoutedEventArgs e) => await LoadNextPageAsync();
 
 	private async Task SearchAsync()
 	{
+		if (_loading)
+			return;
 		if (App.CurrentUser?.Role != Roles.Administrator)
 		{ Close(); return; }
-		string query = Uri.EscapeDataString(SearchBox.Text.Trim());
 
-		UserResponseDto[]? users;
-		string? error;
+		_currentQuery = SearchBox.Text.Trim();
+		_offset = 0;
+		_hasMore = true;
+		_users.Clear();
+		_selected = null;
 
-		if (query.Length == 0)
-			(users, error) = await API.GetAsync<UserResponseDto[]>("users?offset=0&count=30");
-		else
-			(users, error) = await API.GetAsync<UserResponseDto[]>($"users?offset=0&count=30&nickname={query}");
+		ClearDetails();
+		await LoadNextPageAsync();
+	}
 
-		if (error is not null)
-		{
-			MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+	private async Task LoadNextPageAsync()
+	{
+		if (_loading || !_hasMore)
 			return;
+		if (App.CurrentUser?.Role != Roles.Administrator)
+		{ Close(); return; }
+
+		_loading = true;
+
+		LoadMoreButton.IsEnabled = false;
+		LoadMoreButton.Content = "Загрузка…";
+
+		string query = Uri.EscapeDataString(_currentQuery);
+
+		try
+		{
+			string url = $"users?offset={_offset}&count={PageSize}";
+
+			if (query.Length > 0)
+				url += $"&nickname={query}";
+
+			(UserResponseDto[]? page, string? error) = await API.GetAsync<UserResponseDto[]>(url);
+
+			if (error is not null)
+			{
+				MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+				return;
+			}
+
+			page ??= [];
+
+			foreach (UserResponseDto user in page)
+				_users.Add(user);
+
+			_offset += page.Length;
+			_hasMore = page.Length > 0;
+
+			ResultsText.Text = $"Загружено: {_users.Count}";
+
+			if (_users.Count == 0)
+				ClearDetails();
 		}
-
-		UsersList.ItemsSource = users;
-
-		if (UsersList.Items.Count == 0)
-			ClearDetails();
+		finally
+		{
+			_loading = false;
+			LoadMoreButton.Content = _hasMore ? "Загрузить ещё" : "Больше пользователей нет";
+			LoadMoreButton.IsEnabled = _hasMore;
+		}
 	}
 
 	private void UsersList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -85,9 +135,11 @@ public partial class Admin : Window
 			return;
 
 		string? error = await API.PutAsync($"users/{_selected.UserId}/role", new SetUserRoleRequestDto(role));
-
+		
 		if (error is not null)
 			MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+		else
+			await RefreshSelectedAsync();
 	}
 
 	private async void Ban_Click(object sender, RoutedEventArgs e)
@@ -101,9 +153,11 @@ public partial class Admin : Window
 			return;
 
 		string? error = await (unban ? API.DeleteAsync($"users/{_selected.UserId}/ban") : API.PutAsync<object>($"users/{_selected.UserId}/ban", null!));
-
+		
 		if (error is not null)
 			MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+		else
+			await RefreshSelectedAsync();
 	}
 
 	private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -118,5 +172,16 @@ public partial class Admin : Window
 
 		if (error is not null)
 			MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+		else
+			await SearchAsync();
+	}
+
+	private async Task RefreshSelectedAsync()
+	{
+		Guid? selectedId = _selected?.UserId;
+		await SearchAsync();
+
+		if (selectedId is Guid id)
+			UsersList.SelectedItem = _users.FirstOrDefault(user => user.UserId == id);
 	}
 }

@@ -11,6 +11,11 @@ public partial class MainWindow : Window
 	private GameResponseDto? _selectedGame;
 	private CategoryResponseDto[] _categories = [];
 	private bool _loadingFilters;
+	private bool _loadingGames;
+	private bool _reloadRequested;
+	private int _offset;
+	private const int PageSize = 30;
+	private readonly List<GameResponseDto> _loadedGames = [];
 	private Guid? _authorFilter;
 	private bool _moderator => App.CurrentUser?.Role is Roles.Administrator or Roles.Moderator;
 	private bool _admin => App.CurrentUser?.Role == Roles.Administrator;
@@ -22,6 +27,7 @@ public partial class MainWindow : Window
 		{
 			await InitializeAsync();
 			Engine.Pull();
+			Protocol.Register();
 		};
 	}
 
@@ -63,42 +69,89 @@ public partial class MainWindow : Window
 		_loadingFilters = false;
 	}
 
-	private async Task LoadGamesAsync()
+	private async Task LoadGamesAsync(bool reset = true)
 	{
-		string query = "games?offset=0&count=30";
-
-		if (_authorFilter is Guid authorId)
-			query += "&authorId=" + authorId;
-
-		if (!string.IsNullOrWhiteSpace(SearchTextBox.Text))
-			query += "&name=" + Uri.EscapeDataString(SearchTextBox.Text.Trim());
-
-		if (CategoryComboBox.SelectedItem is CategoryResponseDto category && category.CategoryId != Guid.Empty)
-			query += "&categoryId=" + category.CategoryId;
-
-		if (_moderator && ApprovedCheckBox.IsChecked.HasValue)
-			query += "&approved=" + ApprovedCheckBox.IsChecked.Value.ToString().ToLowerInvariant();
-
-		(GameResponseDto[]? games, string? error) = await API.GetAsync<GameResponseDto[]>(query);
-
-		if (error is not null)
+		if (_loadingGames)
 		{
-			MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+			if (reset)
+				_reloadRequested = true;
 			return;
 		}
 
-		GamesListBox.ItemsSource = games ?? [];
-
-		if (_selectedGame is not null)
+		if (reset)
 		{
-			GameResponseDto? refreshed = games?.FirstOrDefault(game => game.GameId == _selectedGame.GameId);
+			_offset = 0;
+			_loadedGames.Clear();
+			GamesListBox.ItemsSource = Array.Empty<GameResponseDto>();
+			LoadMoreButton.Visibility = Visibility.Visible;
+			LoadMoreButton.IsEnabled = true;
+			PaginationStatusText.Text = string.Empty;
+		}
 
-			if (refreshed is null)
-				ClearSelection();
-			else
-				SelectGame(refreshed);
+		_loadingGames = true;
+		LoadMoreButton.IsEnabled = false;
+		try
+		{
+			string query = $"games?offset={_offset}&count={PageSize}";
+
+			if (_authorFilter is Guid authorId)
+				query += "&authorId=" + authorId;
+
+			if (!string.IsNullOrWhiteSpace(SearchTextBox.Text))
+				query += "&name=" + Uri.EscapeDataString(SearchTextBox.Text.Trim());
+
+			if (CategoryComboBox.SelectedItem is CategoryResponseDto category && category.CategoryId != Guid.Empty)
+				query += "&categoryId=" + category.CategoryId;
+
+			if (_moderator && ApprovedCheckBox.IsChecked.HasValue)
+				query += "&approved=" + ApprovedCheckBox.IsChecked.Value.ToString().ToLowerInvariant();
+
+			(GameResponseDto[]? games, string? error) = await API.GetAsync<GameResponseDto[]>(query);
+			if (error is not null)
+			{
+				MessageBox.Show(error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+				return;
+			}
+
+			if (games is null || games.Length == 0)
+			{
+				LoadMoreButton.Visibility = Visibility.Collapsed;
+				PaginationStatusText.Text = _loadedGames.Count == 0 ? "Игры не найдены" : "Все игры загружены";
+				if (_loadedGames.Count == 0)
+					ClearSelection();
+				return;
+			}
+
+			_loadedGames.AddRange(games);
+			_offset += games.Length;
+			GamesListBox.ItemsSource = _loadedGames.ToArray();
+			LoadMoreButton.Visibility = Visibility.Visible;
+			LoadMoreButton.IsEnabled = games.Length == PageSize;
+			PaginationStatusText.Text = $"Загружено: {_loadedGames.Count}";
+
+			if (_selectedGame is not null)
+			{
+				GameResponseDto? refreshed = _loadedGames.FirstOrDefault(game => game.GameId == _selectedGame.GameId);
+				if (refreshed is null)
+					ClearSelection();
+				else
+					SelectGame(refreshed);
+			}
+		}
+		finally
+		{
+			_loadingGames = false;
+			if (_reloadRequested)
+			{
+				_reloadRequested = false;
+				_ = LoadGamesAsync();
+			}
+			else if (LoadMoreButton.Visibility == Visibility.Visible && _loadedGames.Count > 0)
+				LoadMoreButton.IsEnabled = true;
 		}
 	}
+
+	private async void LoadMore_Click(object sender, RoutedEventArgs e) => await LoadGamesAsync(reset: false);
 
 	private void ClearSelection()
 	{

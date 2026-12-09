@@ -156,50 +156,49 @@ public partial class VersionsWindow : Window
 		if ((sender as FrameworkElement)?.Tag is not GameVersionResponseDto version)
 			return;
 
-		string gameFolder = Path.Combine(AppContext.BaseDirectory, SafeFolderName(_game.Name));
-		string destination = Path.Combine(gameFolder, SafeFolderName(version.Name));
-
-		if (Directory.Exists(destination) &&
-			MessageBox.Show($"Папка игры уже существует. Распаковать поверх?", string.Empty,
-				MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-			return;
-
-		string tempZip = Path.Combine(Path.GetTempPath(), $"flat-launcher-{Guid.NewGuid():N}.zip");
-
 		try
 		{
-			string? error = await API.DownloadAsync(
-				$"games/{_game.GameId}/versions/{Uri.EscapeDataString(version.Name)}/download",
-				tempZip);
-
-			if (error is not null)
-			{
-				MessageBox.Show("Не удалось скачать версию: " + error, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-				return;
-			}
-
-			Directory.CreateDirectory(destination);
-			await Task.Run(() => ZipFile.ExtractToDirectory(tempZip, destination, overwriteFiles: true));
-
-			MessageBox.Show($"Версия распакована:\n{destination}", string.Empty, MessageBoxButton.OK, MessageBoxImage.Information);
+			await GameInstaller.InstallAsync(_game.GameId, _game.Name, version.Name);
+			MessageBox.Show($"Версия готова:\n{GameInstaller.GetVersionDirectory(_game.Name, version.Name)}",
+				string.Empty, MessageBoxButton.OK, MessageBoxImage.Information);
 		}
-		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException)
 		{
-			MessageBox.Show("Не удалось распаковать версию: " + ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
-		}
-		finally
-		{
-			try
-			{ if (File.Exists(tempZip)) File.Delete(tempZip); }
-			catch (IOException) { }
+			MessageBox.Show("Не удалось скачать или распаковать версию: " + ex.Message,
+				"Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
 		}
 	}
 
-	private static string SafeFolderName(string name)
+	private void Launch_Click(object sender, RoutedEventArgs e)
 	{
-		foreach (char ch in Path.GetInvalidFileNameChars())
-			name = name.Replace(ch, '_');
+		if ((sender as FrameworkElement)?.Tag is not GameVersionResponseDto version)
+			return;
 
-		return string.IsNullOrWhiteSpace(name) ? "Game" : name.Trim();
+		try { GameInstaller.Launch(_game.Name, version.Name); }
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+		{
+			MessageBox.Show(ex.Message, "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+		}
+	}
+
+	private void CopyLink_Click(object sender, RoutedEventArgs e)
+	{
+		if ((sender as FrameworkElement)?.Tag is not GameVersionResponseDto version)
+			return;
+
+		string link = $"flatl://{_game.GameId}/{version.Name}";
+
+		try
+		{
+			Clipboard.SetText(link);
+
+			MessageBox.Show("Ссылка скопирована в буфер обмена.", string.Empty,
+				MessageBoxButton.OK, MessageBoxImage.Information);
+		}
+		catch (Exception ex)
+		{
+			MessageBox.Show("Не удалось скопировать ссылку: " + ex.Message,
+				"Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+		}
 	}
 }

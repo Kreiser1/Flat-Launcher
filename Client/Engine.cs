@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.IO;
@@ -20,7 +20,7 @@ namespace Client
 		{
 			try
 			{
-				string workDir = Path.GetFullPath(EnginePath);
+				string workDir = Path.Combine(AppContext.BaseDirectory, EnginePath);
 				string gitDir = Path.Combine(workDir, ".git");
 
 				if (!Directory.Exists(workDir) || !Repository.IsValid(workDir))

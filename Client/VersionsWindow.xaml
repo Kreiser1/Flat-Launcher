@@ -44,26 +44,22 @@
 									<Button
 										Margin="0,0,5,0"
 										Padding="7,3"
+										Click="CopyLink_Click"
+										Content="🔗"
+										Tag="{Binding}"
+										ToolTip="Копировать ссылку" />
+									<Button
+										Margin="0,0,5,0"
+										Padding="7,3"
 										Click="Download_Click"
 										Content="Скачать"
-										Tag="{Binding}">
-										<Button.Style>
-											<Style TargetType="Button">
-												<Setter Property="Visibility" Value="Collapsed" />
-												<Style.Triggers>
-													<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Tag}" Value="staff">
-														<Setter Property="Visibility" Value="Visible" />
-													</DataTrigger>
-													<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Tag}" Value="admin">
-														<Setter Property="Visibility" Value="Visible" />
-													</DataTrigger>
-													<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Tag}" Value="user">
-														<Setter Property="Visibility" Value="Visible" />
-													</DataTrigger>
-												</Style.Triggers>
-											</Style>
-										</Button.Style>
-									</Button>
+										Tag="{Binding}" />
+									<Button
+										Margin="0,0,5,0"
+										Padding="7,3"
+										Click="Launch_Click"
+										Content="Запустить"
+										Tag="{Binding}" />
 									<Button
 										Margin="0,0,5,0"
 										Padding="7,3"

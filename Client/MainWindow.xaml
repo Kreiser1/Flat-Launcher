@@ -26,10 +26,14 @@
 				FontSize="22"
 				FontWeight="Bold"
 				Text="Каталог игр" />
-			<ListBox
-				x:Name="GamesListBox"
-				Grid.Row="1"
-				SelectionChanged="GamesListBox_SelectionChanged">
+			<Grid Grid.Row="1">
+				<Grid.RowDefinitions>
+					<RowDefinition Height="*" />
+					<RowDefinition Height="Auto" />
+				</Grid.RowDefinitions>
+				<ListBox
+					x:Name="GamesListBox"
+					SelectionChanged="GamesListBox_SelectionChanged">
 				<ListBox.ItemTemplate>
 					<DataTemplate>
 						<DockPanel Margin="3">
@@ -66,7 +70,12 @@
 						</DockPanel>
 					</DataTemplate>
 				</ListBox.ItemTemplate>
-			</ListBox>
+				</ListBox>
+				<StackPanel Grid.Row="1" Margin="0,6,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
+					<Button x:Name="LoadMoreButton" Padding="10,5" Click="LoadMore_Click" Content="Загрузить ещё" />
+					<TextBlock x:Name="PaginationStatusText" Margin="8,0,0,0" VerticalAlignment="Center" Opacity="0.7" />
+				</StackPanel>
+			</Grid>
 			<StackPanel Grid.Row="2" Margin="0,10,0,0">
 				<TextBox
 					x:Name="SearchTextBox"

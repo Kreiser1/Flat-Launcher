@@ -22,6 +22,7 @@
 				<RowDefinition Height="Auto" />
 				<RowDefinition Height="Auto" />
 				<RowDefinition Height="*" />
+				<RowDefinition Height="Auto" />
 			</Grid.RowDefinitions>
 			<TextBlock
 				Margin="0,0,0,12"
@@ -34,13 +35,11 @@
 					Padding="10,5"
 					Click="Search_Click"
 					Content="Найти" />
-
 				<TextBox
 					x:Name="SearchBox"
 					Padding="7"
 					KeyDown="SearchBox_KeyDown"
 					ToolTip="Логин или никнейм" />
-
 			</DockPanel>
 			<ListBox
 				x:Name="UsersList"
@@ -50,10 +49,7 @@
 					<DataTemplate>
 						<StackPanel Margin="4">
 							<TextBlock FontWeight="SemiBold" Text="{Binding Nickname}" />
-							<TextBlock
-								FontSize="11"
-								Opacity="0.7"
-								Text="{Binding Role}" />
+							<TextBlock FontSize="11" Opacity="0.7" Text="{Binding Role}" />
 							<TextBlock
 								FontSize="11"
 								Text="Заблокирован"
@@ -62,31 +58,27 @@
 					</DataTemplate>
 				</ListBox.ItemTemplate>
 			</ListBox>
+			<StackPanel Grid.Row="3" Margin="0,8,0,0">
+				<Button
+					x:Name="LoadMoreButton"
+					Padding="10,5"
+					HorizontalAlignment="Stretch"
+					Click="LoadMore_Click"
+					Content="Загрузить ещё"
+					IsEnabled="False" />
+				<TextBlock x:Name="ResultsText" Margin="0,5,0,0" HorizontalAlignment="Center" Opacity="0.7" />
+			</StackPanel>
 		</Grid>
-		<GridSplitter
-			Grid.Column="1"
-			Width="5"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Stretch" />
+		<GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Center" VerticalAlignment="Stretch" />
 		<Grid Grid.Column="2" Margin="8,0,0,0">
 			<Grid.RowDefinitions>
 				<RowDefinition Height="Auto" />
 				<RowDefinition Height="*" />
 				<RowDefinition Height="Auto" />
 			</Grid.RowDefinitions>
-			<TextBlock
-				Margin="0,0,0,12"
-				FontSize="22"
-				FontWeight="Bold"
-				Text="Карточка пользователя" />
+			<TextBlock Margin="0,0,0,12" FontSize="22" FontWeight="Bold" Text="Карточка пользователя" />
 			<StackPanel Grid.Row="1">
-				<Image
-					x:Name="AvatarImage"
-					Width="100"
-					Height="100"
-					Margin="0,0,0,12"
-					HorizontalAlignment="Left"
-					Stretch="UniformToFill">
+				<Image x:Name="AvatarImage" Width="100" Height="100" Margin="0,0,0,12" HorizontalAlignment="Left" Stretch="UniformToFill">
 					<Image.Style>
 						<Style TargetType="Image">
 							<Style.Triggers>
@@ -98,20 +90,11 @@
 					</Image.Style>
 				</Image>
 				<TextBlock Opacity="0.7" Text="Никнейм" />
-				<TextBlock
-					x:Name="NicknameText"
-					Margin="0,2,0,10"
-					FontSize="16" />
+				<TextBlock x:Name="NicknameText" Margin="0,2,0,10" FontSize="16" />
 				<TextBlock Opacity="0.7" Text="ID" />
-				<TextBlock
-					x:Name="IdText"
-					Margin="0,2,0,10"
-					TextWrapping="Wrap" />
+				<TextBlock x:Name="IdText" Margin="0,2,0,10" TextWrapping="Wrap" />
 				<TextBlock Opacity="0.7" Text="Роль" />
-				<ComboBox
-					x:Name="RoleBox"
-					Margin="0,4,0,12"
-					Padding="5">
+				<ComboBox x:Name="RoleBox" Margin="0,4,0,12" Padding="5">
 					<ComboBoxItem Content="user" />
 					<ComboBoxItem Content="moderator" />
 					<ComboBoxItem Content="administrator" />
@@ -119,24 +102,9 @@
 				<TextBlock x:Name="AccountStatusText" Margin="0,0,0,10" />
 			</StackPanel>
 			<WrapPanel Grid.Row="2">
-				<Button
-					x:Name="SetRoleButton"
-					Margin="0,0,6,6"
-					Padding="10,6"
-					Click="SetRole_Click"
-					Content="Сохранить роль" />
-				<Button
-					x:Name="BanButton"
-					Margin="0,0,6,6"
-					Padding="10,6"
-					Click="Ban_Click"
-					Content="Заблокировать" />
-				<Button
-					x:Name="DeleteButton"
-					Margin="0,0,6,6"
-					Padding="10,6"
-					Click="Delete_Click"
-					Content="Удалить пользователя" />
+				<Button x:Name="SetRoleButton" Margin="0,0,6,6" Padding="10,6" Click="SetRole_Click" Content="Сохранить роль" />
+				<Button x:Name="BanButton" Margin="0,0,6,6" Padding="10,6" Click="Ban_Click" Content="Заблокировать" />
+				<Button x:Name="DeleteButton" Margin="0,0,6,6" Padding="10,6" Click="Delete_Click" Content="Удалить пользователя" />
 			</WrapPanel>
 		</Grid>
 	</Grid>

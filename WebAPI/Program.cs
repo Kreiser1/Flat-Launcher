@@ -13,7 +13,7 @@ namespace WebAPI
 	{
 		public static async Task Main(string[] args)
 		{
-			var builder = WebApplication.CreateBuilder(args);
+			WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 			builder.Services.AddControllers();
 			builder.Services.AddOpenApi();
@@ -70,7 +70,7 @@ namespace WebAPI
 
 			builder.Services.AddAuthorization();
 
-			var app = builder.Build();
+			WebApplication app = builder.Build();
 
 			if (app.Environment.IsDevelopment())
 			{

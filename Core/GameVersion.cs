@@ -39,29 +39,29 @@
 
 		public static async Task<GameVersion?> UploadAsync(Guid gameId, string name, Stream data)
 		{
-			if (data.Length > Limits.MaxGameVersionSize)
-				return null;
+			//if (data.Length > Limits.MaxGameVersionSize)
+			//	return null;
 
 			try
 			{
-				using ZipArchive zip = new(data, ZipArchiveMode.Read, leaveOpen: true);
+				//using ZipArchive zip = new(data, ZipArchiveMode.Read, leaveOpen: true);
 
-				foreach (ZipArchiveEntry entry in zip.Entries)
-				{
-					if (string.IsNullOrEmpty(entry.Name))
-						continue;
+				//foreach (ZipArchiveEntry entry in zip.Entries)
+				//{
+				//	if (string.IsNullOrEmpty(entry.Name))
+				//		continue;
 
-					if (!AllowedExtensions.Contains(Path.GetExtension(entry.Name.ToLower())))
-						return null;
-				}
+				//	if (!AllowedExtensions.Contains(Path.GetExtension(entry.Name.ToLower())))
+				//		return null;
+				//}
 
-				data.Seek(0, SeekOrigin.Begin);
+				//data.Seek(0, SeekOrigin.Begin);
 
-				string hash = Convert.ToHexString(SHA256.HashData(data));
+				//string hash = Convert.ToHexString(SHA256.HashData(data));
 			
-				data.Seek(0, SeekOrigin.Begin);
+				//data.Seek(0, SeekOrigin.Begin);
 
-				return ToViewModel(await GameVersions.InsertAsync(gameId, name, data, hash));
+				return ToViewModel(await GameVersions.InsertAsync(gameId, name, data));
 			}
 			catch (DatabaseRepositoryException) { return null; }
 			catch (InvalidDataException) { return null; }

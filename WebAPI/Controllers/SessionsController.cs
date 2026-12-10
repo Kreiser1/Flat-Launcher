@@ -16,7 +16,7 @@ namespace WebAPI.Controllers
             (Guid? userId, _) = User.Authorize();
 
             if (userId is null)
-                return Unauthorized();
+                return Unauthorized("Не удалось войти в аккаунт.");
 
             return Ok((await Auth.GetSessionsAsync((Guid)userId)).Select(session =>
 					new SessionResponseDto(session.RefreshToken, session.Date, session.DeviceInfo)));
@@ -28,7 +28,7 @@ namespace WebAPI.Controllers
             (Guid? userId, _) = User.Authorize();
 
             if (userId is null)
-                return Unauthorized();
+                return Unauthorized("Не удалось войти в аккаунт.");
 
             await Auth.LogoutAsync((Guid)userId);
             

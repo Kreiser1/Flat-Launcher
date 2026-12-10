@@ -27,29 +27,15 @@ namespace Database.Repositories
 
 		public static async Task<Category?> SelectAsync(Guid id) =>
 			await Database.QueryAsync(async connection =>
-				await connection.QuerySingleOrDefaultAsync<Category>(
-					"SELECT * FROM categories WHERE id = @id;", new { id }));
+				await connection.QuerySingleOrDefaultAsync<Category>(@"
+					SELECT * FROM categories
+					WHERE id = @id;",
+					new { id }));
 
-		public static async Task<Category?> SelectAsync(string name) =>
+		public static async Task<IEnumerable<Category>> SelectAsync(string? name = null) =>
 			await Database.QueryAsync(async connection =>
-				await connection.QuerySingleOrDefaultAsync<Category>(
-					"SELECT * FROM categories WHERE name = @name;", new { name }));
-
-		public static async Task<IEnumerable<Category>> SelectAsync(int offset, int count, string? name = null)
-		{
-			offset = Math.Max(0, offset);
-			count = Math.Max(0, count);
-
-			if (count == 0)
-				return [];
-
-			return await Database.QueryAsync(async connection =>
-				await connection.QueryAsync<Category>(@"
-                    SELECT * FROM categories
-                    WHERE (@name IS NULL OR name ILIKE @pattern)
-                    LIMIT @count OFFSET @offset;",
-					new { name, pattern = $"%{name}%", count, offset }));
-		}
+				await connection.QueryAsync<Category>("SELECT * FROM categories;",
+					new { name, pattern = $"%{name}%" }));
 
 		public static async Task<Category> UpdateAsync(Guid id, string name)
 		{

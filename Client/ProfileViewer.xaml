@@ -1,0 +1,122 @@
+<Window
+	x:Class="Client.ProfileViewer"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:local="clr-namespace:Client"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	Title="Профиль"
+	Width="400"
+	Height="500"
+	ResizeMode="NoResize"
+	Topmost="True"
+	WindowStartupLocation="CenterScreen"
+	mc:Ignorable="d">
+
+	<Grid>
+		<Button
+			Name="EditButton"
+			Width="48"
+			Height="48"
+			Margin="0,10,10,0"
+			HorizontalAlignment="Right"
+			VerticalAlignment="Top"
+			BorderThickness="0"
+			Click="EditButton_Click"
+			Cursor="Hand"
+			ToolTip="Редактировать профиль"
+			Visibility="Collapsed">
+			<TextBlock FontSize="18" Text="✎" />
+		</Button>
+
+		<StackPanel
+			Width="300"
+			HorizontalAlignment="Center"
+			VerticalAlignment="Center">
+
+			<TextBlock
+				Margin="0,0,0,20"
+				HorizontalAlignment="Center"
+				FontSize="22"
+				FontWeight="Bold"
+				Text="Профиль" />
+
+			<Image
+				Name="AvatarImage"
+				Width="128"
+				Height="128"
+				Stretch="UniformToFill"  >
+				<Image.Style>
+					<Style TargetType="Image">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Image.Style>
+			</Image>
+
+			<TextBlock
+				Margin="0,0,0,5"
+				FontSize="14"
+				Text="Никнейм" />
+
+			<TextBlock
+				Name="NicknameTextBlock"
+				Margin="0,0,0,15"
+				FontSize="16"
+				FontWeight="SemiBold"
+				Text="..."
+				TextWrapping="Wrap" />
+
+			<TextBlock
+				Margin="0,0,0,5"
+				FontSize="14"
+				Text="Роль" />
+
+			<TextBlock
+				Name="RoleTextBlock"
+				Margin="0,0,0,15"
+				FontSize="16"
+				Text="..."
+				TextWrapping="Wrap" />
+
+			<TextBlock
+				Margin="0,0,0,5"
+				FontSize="14"
+				Text="Дата регистрации" />
+
+			<TextBlock
+				Name="DateTextBlock"
+				Margin="0,0,0,15"
+				FontSize="16"
+				Text="..."
+				TextWrapping="Wrap" />
+
+			<TextBlock
+				Name="BannedTextBlock"
+				Margin="0,0,0,15"
+				FontSize="16"
+				FontWeight="SemiBold"
+				Text="Заблокирован"
+				TextWrapping="Wrap"
+				Visibility="Collapsed" />
+		</StackPanel>
+
+		<Button
+			Name="ExitButton"
+			Width="48"
+			Height="48"
+			Margin="0,0,10,10"
+			HorizontalAlignment="Right"
+			VerticalAlignment="Bottom"
+			BorderThickness="0"
+			Click="ExitButton_Click"
+			Cursor="Hand"
+			ToolTip="Выйти"
+			Visibility="Visible">
+			<TextBlock FontSize="18" Text="🚪" />
+		</Button>
+	</Grid>
+</Window>

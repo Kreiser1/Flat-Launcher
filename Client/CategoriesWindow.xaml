@@ -1,0 +1,58 @@
+<Window
+	x:Class="Client.CategoriesWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	Title="Управление категориями"
+	Width="520"
+	Height="520"
+	MinWidth="420"
+	MinHeight="380"
+	WindowStartupLocation="CenterOwner">
+	<Grid Margin="16">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto" />
+			<RowDefinition Height="*" />
+			<RowDefinition Height="Auto" />
+		</Grid.RowDefinitions>
+		<TextBlock
+			Margin="0,0,0,12"
+			FontSize="22"
+			FontWeight="Bold"
+			Text="Категории" />
+		<ListBox
+			x:Name="CategoriesList"
+			Grid.Row="1"
+			DisplayMemberPath="Name"
+			SelectionChanged="CategoriesList_SelectionChanged" />
+		<StackPanel Grid.Row="2" Margin="0,12,0,0">
+			<TextBox
+				x:Name="NameBox"
+				Margin="0,0,0,8"
+				Padding="7"
+				MaxLength="64"
+				ToolTip="Название категории" />
+			<WrapPanel>
+				<Button
+					x:Name="AddButton"
+					Margin="0,0,6,6"
+					Padding="10,6"
+					Click="Add_Click"
+					Content="Добавить" />
+				<Button
+					x:Name="EditButton"
+					Margin="0,0,6,6"
+					Padding="10,6"
+					Click="Edit_Click"
+					Content="Сохранить изменение"
+					IsEnabled="False" />
+				<Button
+					x:Name="DeleteButton"
+					Margin="0,0,6,6"
+					Padding="10,6"
+					Click="Delete_Click"
+					Content="Удалить"
+					IsEnabled="False" />
+			</WrapPanel>
+		</StackPanel>
+	</Grid>
+</Window>

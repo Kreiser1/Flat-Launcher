@@ -22,11 +22,11 @@ namespace WebAPI.Controllers
 			[FromQuery] Guid? categoryId = null)
 		{
 			if (offset < 0 || count < 1)
-				return BadRequest();
+				return BadRequest("Неверное количество или смещение.");
 
-			(_, string role) = User.Authorize();
+			(Guid? userId, string role) = User.Authorize();
 
-			if (role != Roles.Administrator && role != Roles.Moderator)
+			if ((userId is not null && userId != authorId) && role != Core.Roles.Administrator && role != Core.Roles.Moderator)
 				approved = true;
 
 			return Ok((await GameProfile.LoadAsync(offset, count, authorId, name, approved, categoryId))
@@ -44,10 +44,10 @@ namespace WebAPI.Controllers
 		{
 			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
-			(_, string role) = User.Authorize();
+			(Guid? userId, string role) = User.Authorize();
 
-			if (game is null || (!game.Approved && role != Roles.Administrator && role != Roles.Moderator))
-				return NotFound();
+			if (game is null || (!game.Approved && (userId is not null && userId != game.Author.UserId) && role != Core.Roles.Administrator && role != Core.Roles.Moderator))
+				return NotFound("Такой игры не существует.");
 
 			return Ok(new GameResponseDto(game.GameId, new UserResponseDto(
 					game.Author.UserId, game.Author.Nickname, game.Author.Avatar,
@@ -63,17 +63,17 @@ namespace WebAPI.Controllers
 		public async Task<ActionResult<GameResponseDto>> Create([FromBody] CreateGameRequestDto dto)
 		{
 			if (string.IsNullOrWhiteSpace(dto.Name))
-				return BadRequest();
+				return BadRequest("Не все поля заполнены.");
 
 			(Guid? userId, _) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
 
-			GameProfile? game = await GameProfile.CreateAsync((Guid)userId, dto.Name, dto.Icon, dto.Description);
+			GameProfile? game = await GameProfile.CreateAsync((Guid)userId, dto.Name, dto.Icon, dto.Description, dto.Categories);
 
 			return game is null
-				? BadRequest()
+				? BadRequest("Не удалось создать игру.")
 				: CreatedAtAction(nameof(Get), new { gameId = game.GameId }, new GameResponseDto(game.GameId, new UserResponseDto(
 					game.Author.UserId, game.Author.Nickname, game.Author.Avatar,
 					game.Author.Role, game.Author.Date, game.Author.Banned),
@@ -90,22 +90,22 @@ namespace WebAPI.Controllers
 			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
 			if (game is null)
-				return NotFound();
+				return NotFound("Такой игры не существует.");
 
 			(Guid? userId, string role) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
 
-			if (game.Author.UserId != userId && role != Roles.Administrator)
-				return Forbid();
+			if (game.Author.UserId != userId && role != Core.Roles.Administrator)
+				return Forbid("Отказано в доступе.");
 
 			if (dto.Name is not null && string.IsNullOrWhiteSpace(dto.Name))
-				return BadRequest();
+				return BadRequest("Не все поля заполнены.");
 
-			game = await GameProfile.EditAsync(gameId, dto.Name, dto.Icon, dto.Description);
+			game = await GameProfile.EditAsync(gameId, dto.Name, dto.Icon, dto.Description, categories: dto.Categories);
 
-			return game is null ? BadRequest() : Ok(new GameResponseDto(game.GameId, new UserResponseDto(
+			return game is null ? BadRequest("Не удалось изменить данные игры.") : Ok(new GameResponseDto(game.GameId, new UserResponseDto(
 				game.Author.UserId, game.Author.Nickname, game.Author.Avatar,
 				game.Author.Role, game.Author.Date, game.Author.Banned),
 				game.Name, game.Icon, game.Date, game.Description, game.Approved,
@@ -114,12 +114,12 @@ namespace WebAPI.Controllers
 		}
 
 		[HttpPut("{gameId:guid}/approval")]
-		[Authorize(Roles = Roles.Moderator + "," + Roles.Administrator)]
+		[Authorize(Roles = Core.Roles.Moderator + "," + Core.Roles.Administrator)]
 		public async Task<ActionResult<GameResponseDto>> SetApproval(Guid gameId, [FromBody] SetGameApprovalRequestDto dto)
 		{
 			GameProfile? game = await GameProfile.EditAsync(gameId, approved: dto.Approved);
 
-			return game is null ? NotFound() : Ok(new GameResponseDto(game.GameId, new UserResponseDto(
+			return game is null ? NotFound("Не удалось изменить данные игры.") : Ok(new GameResponseDto(game.GameId, new UserResponseDto(
 				game.Author.UserId, game.Author.Nickname, game.Author.Avatar,
 				game.Author.Role, game.Author.Date, game.Author.Banned),
 				game.Name, game.Icon, game.Date, game.Description, game.Approved,
@@ -134,15 +134,15 @@ namespace WebAPI.Controllers
 			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
 			if (game is null)
-				return NotFound();
+				return NotFound("Такая игра не существует.");
 
 			(Guid? userId, string role) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
 
-			if (game.Author.UserId != userId && role != Roles.Administrator)
-				return Forbid();
+			if (game.Author.UserId != userId && role != Core.Roles.Administrator)
+				return Forbid("Отказано в доступе.");
 
 			return await GameProfile.DeleteAsync(gameId) ? NoContent() : NotFound();
 		}
@@ -154,10 +154,26 @@ namespace WebAPI.Controllers
 			(Guid? userId, string role) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
+
+			switch (role)
+			{
+				case Core.Roles.Administrator:
+					value = Math.Sign(value) * 100;
+					break;
+				case Core.Roles.Moderator:
+					value = Math.Sign(value) * 25;
+					break;
+				case Core.Roles.User:
+					value = Math.Sign(value) * 5;
+					break;
+				default:
+					value = 0;
+					break;
+			}
 
 			return await GameProfile.RateAsync(gameId, (Guid)userId, value == 0 ? null : value) ?
-				NoContent() : NotFound();
+				NoContent() : NotFound("Такая игра не существует.");
 		}
 
 		[HttpGet("{gameId:guid}/images")]
@@ -173,29 +189,26 @@ namespace WebAPI.Controllers
 			GameProfile? game = await GameProfile.LoadAsync(gameId);
 
 			if (game is null)
-				return NotFound();
+				return NotFound("Такая игра не существует.");
 
 			(Guid? userId, string role) = User.Authorize();
 
 			if (userId is null)
-				return Unauthorized();
+				return Unauthorized("Не удалось войти в аккаунт.");
 
-			if (game.Author.UserId != userId && role != Roles.Administrator)
-				return Forbid();
+			if (game.Author.UserId != userId && role != Core.Roles.Administrator)
+				return Forbid("Отказано в доступе.");
 
-			if (dto.Data is null || dto.Data.Length <= 0)
-				return BadRequest();
+			Guid? imageId = await GameProfile.AddImageAsync(gameId, dto.Data);
 
-			var image = await GameProfile.AddImageAsync(gameId, dto.Data);
-
-			return image is null
+			return imageId is null
 				? BadRequest()
 				: CreatedAtAction(nameof(GetImages),
 				new { gameId });
 		}
 
 		[HttpDelete("images/{imageId:guid}")]
-		[Authorize(Roles = Roles.Administrator)]
+		[Authorize(Roles = Core.Roles.Administrator)]
 		public async Task<IActionResult> DeleteImage(Guid imageId)
 		{
 			await GameProfile.DeleteImageAsync(imageId);

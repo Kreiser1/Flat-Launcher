@@ -8,19 +8,40 @@ namespace Database.Repositories
 
 	using Npgsql;
 
+	using NpgsqlTypes;
+
 	public static class GameVersions
 	{
-		public static async Task<GameVersion> InsertAsync(
-			Guid gameId, string name, Stream data, string hash)
+		public static async Task<GameVersion.Preview> InsertAsync(
+			Guid gameId, string name, Stream data)
 		{
 			try
 			{
 				return await Database.QueryAsync(async connection =>
-					await connection.QuerySingleAsync<GameVersion>(@"
-                        INSERT INTO game_versions (game_id, name, data, hash)
-                        VALUES (@gameId, @name, @data, @hash)
-                        RETURNING *;",
-						new { gameId, name, data, hash }));
+				{
+					await using NpgsqlCommand cmd = new(@"
+						INSERT INTO game_versions (game_id, name, data)
+						VALUES (@gameId, @name, @data)
+						RETURNING *;", connection);
+
+					cmd.Parameters.AddWithValue("gameId", gameId);
+					cmd.Parameters.AddWithValue("name", name);
+					cmd.Parameters.Add(new NpgsqlParameter("data", NpgsqlDbType.Bytea) { Value = data });
+
+					await using NpgsqlDataReader reader = await cmd.ExecuteReaderAsync();
+
+					if (await reader.ReadAsync())
+					{
+						return new GameVersion.Preview
+						{
+							Id = reader.GetGuid(reader.GetOrdinal("id")),
+							GameId = reader.GetGuid(reader.GetOrdinal("game_id")),
+							Name = reader.GetString(reader.GetOrdinal("name"))
+						};
+					}
+
+					throw new DatabaseException("Не удалось получить запись игры.");
+				});
 			}
 			catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.CheckViolation)
 			{ throw new DatabaseRepositoryException("Не удалось добавить версию: некорректное имя.", e); }
@@ -72,7 +93,7 @@ namespace Database.Repositories
 				new { gameId, name, approved }));
 
 			if (rowsAffected <= 0)
-				throw new DatabaseRepositoryException("Ну удалось обновить данные версии игры: такая версия игры не существует.");
+				throw new DatabaseRepositoryException("Не удалось обновить данные версии игры: такая версия игры не существует.");
 		}
 
 		public static async Task<bool> DeleteAsync(Guid gameId, string name) =>

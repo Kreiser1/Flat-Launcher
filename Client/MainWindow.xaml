@@ -1,12 +1,287 @@
-﻿<Window x:Class="Client.MainWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Client"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
-
-    </Grid>
+<Window
+	x:Class="Client.MainWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:local="clr-namespace:Client"
+	Title="Flat Launcher"
+	Width="1180"
+	Height="760"
+	MinWidth="900"
+	MinHeight="600"
+	WindowStartupLocation="CenterScreen">
+	<Grid Margin="12">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="320" MinWidth="220" />
+			<ColumnDefinition Width="5" />
+			<ColumnDefinition Width="*" MinWidth="420" />
+		</Grid.ColumnDefinitions>
+		<Grid Grid.Column="0">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
+			<TextBlock
+				Margin="0,0,0,10"
+				FontSize="22"
+				FontWeight="Bold"
+				Text="Каталог игр" />
+			<Grid Grid.Row="1">
+				<Grid.RowDefinitions>
+					<RowDefinition Height="*" />
+					<RowDefinition Height="Auto" />
+				</Grid.RowDefinitions>
+				<ListBox
+					x:Name="GamesListBox"
+					SelectionChanged="GamesListBox_SelectionChanged">
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<DockPanel Margin="3">
+							<Image
+								Width="48"
+								Height="48"
+								Margin="0,0,10,0"
+								Source="{Binding Icon}"
+								Stretch="UniformToFill">
+								<Image.Style>
+									<Style TargetType="Image">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+												<Setter Property="Visibility" Value="Collapsed" />
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Image.Style>
+							</Image>
+							<StackPanel VerticalAlignment="Center">
+								<TextBlock
+									FontWeight="SemiBold"
+									Text="{Binding Name}"
+									TextWrapping="Wrap" />
+								<TextBlock
+									FontSize="11"
+									Opacity="0.7"
+									Text="{Binding Date, StringFormat={}{0:g}}" />
+								<TextBlock
+									FontSize="10"
+									Opacity="0.7"
+									Text="{Binding Approved}" />
+							</StackPanel>
+						</DockPanel>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+				</ListBox>
+				<StackPanel Grid.Row="1" Margin="0,6,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
+					<Button x:Name="LoadMoreButton" Padding="10,5" Click="LoadMore_Click" Content="Загрузить ещё" />
+					<TextBlock x:Name="PaginationStatusText" Margin="8,0,0,0" VerticalAlignment="Center" Opacity="0.7" />
+				</StackPanel>
+			</Grid>
+			<StackPanel Grid.Row="2" Margin="0,10,0,0">
+				<TextBox
+					x:Name="SearchTextBox"
+					Margin="0,0,0,6"
+					Padding="7"
+					TextChanged="SearchTextBox_TextChanged"
+					ToolTip="Поиск по названию" />
+				<ComboBox
+					x:Name="CategoryComboBox"
+					Margin="0,0,0,6"
+					Padding="5"
+					DisplayMemberPath="Name"
+					SelectionChanged="CategoryComboBox_SelectionChanged" />
+				<CheckBox
+					x:Name="ApprovedCheckBox"
+					Click="ApprovedCheckBox_Click"
+					Content="Показывать только одобренные"
+					IsChecked="{x:Null}"
+					IsThreeState="True"
+					Visibility="Collapsed" />
+				<Button
+					x:Name="MyGamesButton"
+					Margin="0,0,0,6"
+					Padding="8"
+					Click="MyGames_Click"
+					Content="Мои игры" />
+				<Button
+					x:Name="CategoriesButton"
+					Margin="0,0,0,6"
+					Padding="8"
+					Click="Categories_Click"
+					Content="Категории"
+					Visibility="Collapsed" />
+				<Button
+					x:Name="CreateGameButton"
+					Margin="0,8,0,0"
+					Padding="8"
+					Click="CreateGameButton_Click"
+					Content="Создать игру" />
+			</StackPanel>
+		</Grid>
+		<GridSplitter
+			Grid.Column="1"
+			Width="5"
+			HorizontalAlignment="Stretch"
+			VerticalAlignment="Stretch"
+			ResizeBehavior="PreviousAndNext"
+			ShowsPreview="False" />
+		<Grid Grid.Column="2" Margin="12,0,0,0">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
+			<DockPanel
+				Grid.Row="0"
+				Margin="0,0,0,12"
+				LastChildFill="False">
+				<StackPanel
+					VerticalAlignment="Center"
+					DockPanel.Dock="Right"
+					Orientation="Horizontal">
+					<Image
+						x:Name="UserAvatarImage"
+						Width="38"
+						Height="38"
+						Margin="0,0,8,0"
+						Stretch="UniformToFill">
+						<Image.Style>
+							<Style TargetType="Image">
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+										<Setter Property="Visibility" Value="Collapsed" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</Image.Style>
+					</Image>
+					<Button
+						x:Name="UserNicknameButton"
+						Padding="8,5"
+						Click="UserProfile_Click"
+						Content="Гость" />
+					<Button
+						x:Name="AdminButton"
+						Margin="8,0,0,0"
+						Padding="8,5"
+						Click="AdminButton_Click"
+						Content="Администрирование"
+						Visibility="Collapsed" />
+				</StackPanel>
+			</DockPanel>
+			<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+				<StackPanel x:Name="GameDetailsPanel" Visibility="Collapsed">
+					<TextBlock
+						x:Name="GameNameTextBlock"
+						FontSize="28"
+						FontWeight="Bold"
+						Text="{Binding Name}"
+						TextWrapping="Wrap" />
+					<DockPanel Margin="0,10,0,0">
+						<Image
+							x:Name="AuthorAvatarImage"
+							Width="30"
+							Height="30"
+							Margin="0,0,8,0"
+							Source="{Binding Author.Avata}"
+							Stretch="UniformToFill">
+							<Image.Style>
+								<Style TargetType="Image">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding Source, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+											<Setter Property="Visibility" Value="Collapsed" />
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Image.Style>
+						</Image>
+						<TextBlock
+							x:Name="AuthorNicknameTextBlock"
+							VerticalAlignment="Center"
+							Text="{Binding Author.Nickname}" />
+						<TextBlock
+							x:Name="GameDateTextBlock"
+							VerticalAlignment="Center"
+							DockPanel.Dock="Right"
+							Opacity="0.7"
+							Text="{Binding Date, StringFormat={}{0:g}}" />
+					</DockPanel>
+					<StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+						<TextBlock
+							x:Name="RatingTextBlock"
+							VerticalAlignment="Center"
+							FontWeight="SemiBold" />
+						<TextBlock
+							x:Name="RatingRatioTextBlock"
+							Margin="12,0"
+							VerticalAlignment="Center"
+							Opacity="0.7" />
+						<Button
+							x:Name="LikeButton"
+							Margin="6,0,0,0"
+							Padding="8,3"
+							Click="LikeButton_Click"
+							Content="👍" />
+						<Button
+							x:Name="DislikeButton"
+							Margin="4,0,0,0"
+							Padding="8,3"
+							Click="DislikeButton_Click"
+							Content="👎" />
+					</StackPanel>
+					<TextBlock
+						x:Name="GameDescriptionTextBlock"
+						Margin="0,16,0,0"
+						FontSize="14"
+						TextWrapping="Wrap" />
+					<TextBlock
+						x:Name="GameApprovalTextBlock"
+						Margin="0,12,0,0"
+						FontWeight="SemiBold"
+						Visibility="Collapsed" />
+				</StackPanel>
+			</ScrollViewer>
+			<WrapPanel
+				Grid.Row="2"
+				Margin="0,12,0,0"
+				HorizontalAlignment="Left">
+				<Button
+					Margin="0,0,8,0"
+					Padding="12,7"
+					Click="VersionsButton_Click"
+					Content="Версии и загрузки" />
+				<Button
+					Margin="0,0,8,0"
+					Padding="12,7"
+					Click="CommentsButton_Click"
+					Content="Комментарии" />
+				<Button
+					x:Name="EditGameButton"
+					Margin="0,0,8,0"
+					Padding="12,7"
+					Click="EditGameButton_Click"
+					Content="Редактировать"
+					Visibility="Collapsed" />
+				<Button
+					x:Name="GameApprovalButton"
+					Padding="12,7"
+					Click="GameApprovalButton_Click"
+					Content="Одобрить игру"
+					Visibility="Collapsed" />
+			</WrapPanel>
+		</Grid>
+		<Button
+			Name="ExitButton"
+			Width="48"
+			Height="48"
+			Margin="0,0,0,0"
+			HorizontalAlignment="Right"
+			VerticalAlignment="Bottom"
+			BorderThickness="0"
+			Click="ExitButton_Click"
+			Cursor="Hand"
+			ToolTip="Выйти"
+			Visibility="Collapsed">
+			<TextBlock FontSize="18" Text="🚪" />
+		</Button>
+	</Grid>
 </Window>

@@ -5,10 +5,11 @@
 	Title="Название версии"
 	Width="380"
 	Height="180"
+	Background="{StaticResource AppBackgroundBrush}"
 	ResizeMode="NoResize"
 	WindowStartupLocation="CenterOwner">
 
-	<Grid Margin="16">
+	<Grid Margin="20">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="Auto" />

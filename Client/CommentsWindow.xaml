@@ -7,8 +7,9 @@
 	Height="600"
 	MinWidth="560"
 	MinHeight="420"
+	Background="{StaticResource AppBackgroundBrush}"
 	WindowStartupLocation="CenterOwner">
-	<Grid Margin="14">
+	<Grid Margin="18">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="*" />

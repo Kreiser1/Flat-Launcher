@@ -25,6 +25,7 @@
 
 				await body(connection);
 			}
+			// 
 			catch (PostgresException e) when (e.SqlState.StartsWith("22") || e.SqlState.StartsWith("23"))
 			{ throw new DatabaseRepositoryException("Не удалось внести данные в базу данных.", e); }
 			catch (PostgresException e) when (e.SqlState.StartsWith("42") || e.SqlState == PostgresErrorCodes.CardinalityViolation)

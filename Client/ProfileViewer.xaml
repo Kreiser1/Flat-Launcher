@@ -8,6 +8,7 @@
 	Title="Профиль"
 	Width="400"
 	Height="500"
+	Background="{StaticResource AppBackgroundBrush}"
 	ResizeMode="NoResize"
 	Topmost="True"
 	WindowStartupLocation="CenterScreen"
@@ -45,7 +46,7 @@
 				Name="AvatarImage"
 				Width="128"
 				Height="128"
-				Stretch="UniformToFill"  >
+				Stretch="UniformToFill">
 				<Image.Style>
 					<Style TargetType="Image">
 						<Style.Triggers>

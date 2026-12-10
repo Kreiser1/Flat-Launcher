@@ -8,6 +8,7 @@
 	Title="Авторизация"
 	Width="350"
 	Height="450"
+	Background="{StaticResource AppBackgroundBrush}"
 	ResizeMode="NoResize"
 	Topmost="True"
 	WindowStartupLocation="CenterScreen"

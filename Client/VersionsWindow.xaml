@@ -8,8 +8,9 @@
 	Height="560"
 	MinWidth="600"
 	MinHeight="420"
+	Background="{StaticResource AppBackgroundBrush}"
 	WindowStartupLocation="CenterOwner">
-	<Grid Margin="14">
+	<Grid Margin="18">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto" />
 			<RowDefinition Height="*" />
@@ -21,7 +22,17 @@
 				FontSize="22"
 				FontWeight="Bold" />
 		</StackPanel>
-		<ListView x:Name="VersionsList" Grid.Row="1">
+		<ListView
+			x:Name="VersionsList"
+			Grid.Row="1"
+			Margin="0,12,0,0"
+			Padding="6"
+			Background="#171B2A"
+			BorderBrush="#454D68"
+			BorderThickness="1"
+			Foreground="#F4F5FF"
+			ScrollViewer.HorizontalScrollBarVisibility="Auto"
+			ScrollViewer.VerticalScrollBarVisibility="Auto">
 			<ListView.View>
 				<GridView>
 					<GridViewColumn
@@ -37,7 +48,7 @@
 						DisplayMemberBinding="{Binding Approved}"
 						Header="Одобрение" />
 
-					<GridViewColumn Width="250" Header="Действия">
+					<GridViewColumn Width="350" Header="Действия">
 						<GridViewColumn.CellTemplate>
 							<DataTemplate>
 								<StackPanel Orientation="Horizontal">
@@ -66,8 +77,9 @@
 										Click="Approval_Click"
 										Content="Одобрить/снять"
 										Tag="{Binding}">
+
 										<Button.Style>
-											<Style TargetType="Button">
+											<Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
 												<Setter Property="Visibility" Value="Collapsed" />
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Tag}" Value="staff">
@@ -86,7 +98,7 @@
 										Content="Удалить"
 										Tag="{Binding}">
 										<Button.Style>
-											<Style TargetType="Button">
+											<Style BasedOn="{StaticResource {x:Type Button}}" TargetType="Button">
 												<Setter Property="Visibility" Value="Collapsed" />
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=Tag}" Value="admin">

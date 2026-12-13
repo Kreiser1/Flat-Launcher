@@ -1,6 +1,7 @@
 <Solution>
   <Project Path="Client/Client.csproj" />
   <Project Path="Core/Core.csproj" />
+  <Project Path="CoreTest/CoreTest.csproj" Id="f1f052b8-4247-4cc4-b827-ac22fce07100" />
   <Project Path="Database/Database.csproj" />
   <Project Path="Schema/Schema.csproj" />
   <Project Path="WebAPI/WebAPI.csproj" />

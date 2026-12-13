@@ -158,6 +158,7 @@
 			{
 				return handler.ValidateToken(accessToken, JwtValidationParameters, out SecurityToken _);
 			}
+			catch (ArgumentException) { return null; }
 			catch (SecurityTokenException) { return null; }
 		}
 

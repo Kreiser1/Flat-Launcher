@@ -75,12 +75,12 @@ namespace WebAPI
 			if (app.Environment.IsDevelopment())
 			{
 				Environment.SetEnvironmentVariable("DATABASE_CONNECTION_STRING",
-					"Host=localhost;Port=5432;Database=flat_launcher;Username=postgres;Password=1234;");
+					"Host=localhost;Port=5432;Database=flat_launcher_test;Username=postgres;Password=1234;");
 
-				Environment.SetEnvironmentVariable("JWT_ISSUER", "MyBackend");
-				Environment.SetEnvironmentVariable("JWT_AUDIENCE", "MyFrontend");
-				Environment.SetEnvironmentVariable("JWT_SECRET", "development_development_development_development");
-				Environment.SetEnvironmentVariable("PEPPER", "development");
+				Environment.SetEnvironmentVariable("JWT_ISSUER", "MyBackendTest");
+				Environment.SetEnvironmentVariable("JWT_AUDIENCE", "MyFrontendTest");
+				Environment.SetEnvironmentVariable("JWT_SECRET", "testtesttesttesttesttesttesttesttesttesttesttesttesttesttesttest");
+				Environment.SetEnvironmentVariable("PEPPER", "testtesttesttest");
 
 				app.MapOpenApi();
 				app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "v1"));
